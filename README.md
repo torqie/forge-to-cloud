@@ -38,7 +38,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:13306:127.0.0.1:3306 forge@YOUR_
 
 Verify the SSH host key. The source example uses that tunnel. For direct TCP, remove the source's `tls` field or use `verify-identity`; non-tunneled sources and all destinations use MySQL TLS with hostname verification. Use the Cloud database's actual hostname, not its IP. Enable Cloud’s public database endpoint only while needed, restrict access where possible, and disable it afterward.
 
-Create the two option files named in your configuration. Put the source and target credentials in separate files. Use only `user`, `password`, and optional `ssl-ca` under `[client]`. If the MySQL client cannot verify the server issuer using its trust store, set `ssl-ca` to the absolute path of a trusted CA bundle for that provider. Do not disable verification.
+Create the two option files named in your configuration. Put the source and target credentials in separate files. Use only `user`, `password`, and optional `ssl-ca` under `[client]`. The tool explicitly supplies the readable operating-system CA bundle (on macOS, `/etc/ssl/cert.pem`). If you use a custom CA, set `ssl-ca` to its readable absolute path; it overrides the system bundle. A loopback SSH tunnel does not need a MySQL CA for the source. Do not disable verification for the Cloud endpoint.
 
 ~~~ini
 [client]

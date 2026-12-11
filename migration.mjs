@@ -1,12 +1,15 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, mkdtemp, readFile, stat, chmod, unlink, rename } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { access, mkdir, mkdtemp, readFile, stat, chmod, unlink, rename } from 'node:fs/promises';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
 const schemas = new Set(['mysql', 'sys', 'information_schema', 'performance_schema']);
-export async function loadConfig(path) {
+const systemCaFiles = process.platform==='darwin' ? ['/etc/ssl/cert.pem'] :
+  ['/etc/ssl/certs/ca-certificates.crt','/etc/pki/tls/certs/ca-bundle.crt','/etc/ssl/cert.pem'];
+const readable = (path) => access(path,4).then(()=>true,()=>false);
+export async function loadConfig(path, caFiles=systemCaFiles) {
   const config = JSON.parse(await readFile(path, 'utf8'));
   const make = async (label) => {
     const side = config[label];
@@ -30,14 +33,30 @@ export async function loadConfig(path) {
       || !lines.some(s => /^user\s*=/.test(s)) || !lines.some(s => /^password\s*=/.test(s))) {
       throw new Error('Use a [client] section with only user, password, and optional ssl-ca.');
     }
-    return {host:side.host, port:side.port, database:side.database, file, tunnel};
+    let ca;
+    if (!tunnel) {
+      const options = lines.filter(s=>/^ssl-ca\s*=/.test(s));
+      if (options.length>1) throw new Error('Specify only one ssl-ca in the '+label+' credentials file.');
+      if (options.length) {
+        ca = options[0].slice(options[0].indexOf('=')+1).trim().replace(/^(["'])(.*)\1$/, '$2');
+        if (!isAbsolute(ca) || !(await readable(ca))) {
+          throw new Error('The '+label+' ssl-ca must be a readable absolute path to a trusted CA bundle.');
+        }
+      } else {
+        for (const candidate of caFiles) {
+          if (await readable(candidate)) { ca=candidate; break; }
+        }
+        if (!ca) throw new Error('No system CA bundle found for the '+label+' connection. Add a readable absolute ssl-ca path under [client].');
+      }
+    }
+    return {host:side.host, port:side.port, database:side.database, file, tunnel, ca};
   };
   return {source:await make('source'), target:await make('target'), backupRoot:resolve(dirname(path), 'migration-backups')};
 }
 
 const base = (db) => ['--defaults-file='+db.file, '--no-login-paths', '--protocol=TCP',
   '--host='+db.host, '--port='+db.port,
-  '--ssl-mode='+(db.tunnel?'DISABLED':'VERIFY_IDENTITY')];
+  '--ssl-mode='+(db.tunnel?'DISABLED':'VERIFY_IDENTITY'), ...(!db.tunnel && db.ca?['--ssl-ca='+db.ca]:[])];
 
 export function runClient(bin, args, { input, output, label }={}) {
   const env = {...process.env};

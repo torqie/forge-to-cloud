@@ -108,3 +108,36 @@ test('HTTP UI is loopback-only and requires same origin plus session token',asyn
   assert.equal(result.status,200);
   assert.equal((await result.json()).plan.target.database,'to_app');
 });
+
+test('verified TLS requires an explicit or discovered readable CA, but a Forge SSH tunnel does not',async t=>{
+  const {dir}=await fixture(t);
+  const cfg=join(dir,'migration.json');
+  const source={host:'127.0.0.1',port:13306,database:'from_app',credentialsFile:'from.cnf',tls:'ssh-tunnel'};
+  const target={host:'db.example.com',port:3306,database:'to_app',credentialsFile:'to.cnf'};
+  const to=join(dir,'to.cnf');
+  const systemCa=join(dir,'system.pem');
+  const customCa=join(dir,'custom ca.pem');
+  const auth='[client]\nuser=demo\npassword=demo\n';
+  await writeFile(cfg,JSON.stringify({source,target}));
+  await writeFile(join(dir,'from.cnf'),auth,{mode:0o600});
+  await writeFile(to,auth,{mode:0o600});
+  await assert.rejects(loadConfig(cfg,[]),/CA bundle found for the target/);
+  await writeFile(systemCa,'dummy system cert');
+  let loaded=await loadConfig(cfg,[systemCa]);
+  assert.equal(loaded.source.ca,undefined);
+  assert.equal(loaded.target.ca,systemCa);
+  await writeFile(to,auth+'ssl-ca="'+customCa+'"\n');
+  await assert.rejects(loadConfig(cfg,[systemCa]),/readable absolute path/);
+  await writeFile(customCa,'dummy custom cert');
+  loaded=await loadConfig(cfg,[systemCa]);
+  assert.equal(loaded.target.ca,customCa);
+  const calls=[];
+  const engine=createMigration(loaded,async (bin,args)=>{
+    calls.push(args);
+    const isSource=args.includes('--host=127.0.0.1');
+    return ((isSource?'11111111':'22222222')+'-1111-1111-1111-111111111111\t'+args.at(-1)+'\n'+(isSource?'1':'0')+'\t0\n0');
+  });
+  await engine.execute('check');
+  assert.ok(calls.some(args=>args.includes('--ssl-mode=VERIFY_IDENTITY')&&args.includes('--ssl-ca='+customCa)));
+  assert.ok(calls.some(args=>args.includes('--ssl-mode=DISABLED')&&!args.some(arg=>arg.startsWith('--ssl-ca='))));
+});
