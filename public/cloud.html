@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="migration-token" content="__TOKEN__">
+<title>Provision Laravel Cloud · Forge to Cloud</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">LOCAL MIGRATION TOOL · PROVISION</p>
+<h1>Review the Cloud setup</h1>
+<p>Nothing is created until you approve the plan. Your Forge app and live domain stay as they are.</p>
+</header>
+<section class="sides" aria-label="Provisioning plan">
+<article>
+<p class="eyebrow">SOURCE · UNCHANGED</p><h2>Laravel Forge</h2>
+<p id="source" class="endpoint">Loading…</p>
+<p class="note">The existing GitHub repository is reused. This step does not read the Forge database or copy uploads.</p>
+</article>
+<article>
+<p class="eyebrow">DESTINATION · WHAT WILL BE CREATED</p><h2>Laravel Cloud</h2>
+<ul id="resources"></ul>
+<p class="note">No deploy is requested. Push-to-deploy is turned off on the new environment.</p>
+</article>
+</section>
+<section class="steps" aria-label="Provisioning steps">
+<article><div><h2>1. Run Cloud preflight</h2><p>Check the token’s organization, database availability in the chosen region, and resource name conflicts. This step makes no changes.</p></div><button id="cloud-check" disabled>Check Cloud</button></article>
+<article><div><h2>2. Approve Cloud provisioning</h2>
+<p>This creates resources that may be billable and attaches them to the new app. Check the <a href="https://laravel.com/cloud/pricing" rel="noreferrer" target="_blank">current Cloud pricing</a> first.</p>
+<label for="confirmation">Type <code id="phrase">the displayed confirmation</code> to continue.</label>
+<input id="confirmation" autocomplete="off" autocapitalize="off" spellcheck="false" disabled></div>
+<button id="cloud-apply" disabled>Create Cloud resources</button></article>
+</section>
+<p id="status" role="status" aria-live="polite">Reading local configuration…</p>
+<footer id="progress">Database import is a separate reviewed step. No DNS or Forge changes.</footer>
+</main>
+</body>
+</html>

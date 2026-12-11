@@ -22,3 +22,6 @@ input{border:1px solid #829a90;border-radius:.4rem;width:min(100%,20rem);padding
 #status[data-error=true]{background:#fae9e3;color:#6c2416}
 footer{font-size:.875rem}
 @media(max-width:610px){main{padding-top:1.75rem}.sides,.steps article{grid-template-columns:1fr}button{justify-self:start}}
+.note{margin-top:.7rem}
+#resources{margin:.6rem 0;padding-left:1.1rem;overflow-wrap:anywhere}
+a{color:#17594f}

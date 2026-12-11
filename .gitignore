@@ -6,3 +6,6 @@ migration.json
 migration-backups/
 .env*
 .DS_Store
+cloud.provision.json
+*.provision-state.json*
+cloud-variables.json

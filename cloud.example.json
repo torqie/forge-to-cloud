@@ -1,0 +1,22 @@
+{
+  "organization": "your-cloud-org",
+  "app": {
+    "name": "example-migration",
+    "repository": "your-github-org/your-repository",
+    "branch": "main",
+    "region": "us-east-1",
+    "php": "8.4:1"
+  },
+  "database": {
+    "cluster": "example-migration-mysql",
+    "name": "example_app",
+    "version": "8.4",
+    "size": "mysql-flex-512mb",
+    "storageGiB": 5,
+    "backupDays": 7,
+    "publicForImport": false
+  },
+  "bucket": null,
+  "cache": null,
+  "variablesFile": null
+}

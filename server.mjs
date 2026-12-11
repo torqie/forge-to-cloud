@@ -4,11 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMigration, loadConfig } from './migration.mjs';
+import { cloudClient, createProvisioner, loadCloudConfig } from './cloud.mjs';
 
-export async function makeServer(engine) {
+export async function makeServer(engine, {cloud=false}={}) {
   const token = randomBytes(32).toString('hex');
   const asset = (name) => readFile(new URL('./public/'+name,import.meta.url),'utf8');
-  const [page,css,js] = await Promise.all(['index.html','style.css','app.js'].map(asset));
+  const [page,css,js] = await Promise.all([cloud?'cloud.html':'index.html','style.css',cloud?'cloud.js':'app.js'].map(asset));
   return createServer(async (req,res) => {
     const send = (code,type,body) => {
       res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store',
@@ -46,8 +47,10 @@ export async function makeServer(engine) {
 
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
-    const config = await loadConfig(resolve(process.argv[2]??'migration.json'));
-    const server = await makeServer(createMigration(config));
+    const cloud = process.argv[2]==='--provision';
+    const path=resolve(cloud ? process.argv[3]??'cloud.provision.json' : process.argv[2]??'migration.json');
+    const engine=cloud ? createProvisioner(await loadCloudConfig(path),cloudClient(process.env.LARAVEL_CLOUD_API_TOKEN),path+'.provision-state.json') : createMigration(await loadConfig(path));
+    const server=await makeServer(engine,{cloud});
     server.listen(0,'127.0.0.1',()=>console.log('Open http://127.0.0.1:'+server.address().port+' in your browser. Ctrl+C stops the local server.'));
   } catch(error) {
     console.error(error instanceof SyntaxError?'The migration settings are not valid JSON.':error.message);

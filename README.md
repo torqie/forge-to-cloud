@@ -1,10 +1,32 @@
 # Forge to Cloud
 
-A local, review-first MySQL migration tool for moving one Laravel app from Forge to Laravel Cloud. See the Forge source and Cloud destination side by side. You choose when to check, export, and import. No account API keys, service setup, or DNS changes are automated.
+A local, review-first tool for moving one Laravel app from Forge to Laravel Cloud. The provisioning screen shows the source repository and proposed Cloud resources side by side before making changes. Database export and import remain separately approved steps. The tool does not switch DNS or touch the Forge server configuration.
 
-**Early release. Rehearse against a disposable empty database first.** This is the database portion of a migration, not a one-click app importer. The GUI runs on loopback on your own computer; do not expose it over a tunnel or reverse proxy.
+**Early release. Rehearse using disposable resources first.** The GUI runs on loopback on your own computer; do not expose it over a tunnel or reverse proxy.
 
-## Start
+## Provision Cloud resources
+
+Use an existing GitHub repository already accessible to your Laravel Cloud organization. Copy the example below, then fill in your organization slug, repository, branch, region, app name, and MySQL plan:
+
+~~~sh
+cp -n cloud.example.json cloud.provision.json
+npm run provision
+~~~
+
+Before starting the server, provide a scoped Laravel Cloud token in the local process environment as **LARAVEL_CLOUD_API_TOKEN**. Do not paste it into the browser or a chat, or commit it. Use the minimum permissions for the API operations you select: organization discovery, application view/create, environment edit, database cluster view/create and database creation; add bucket and cache view/create and environment variable edit only if you select those. Consult the [official API docs](https://cloud.laravel.com/api-docs/api.json) for exact scopes.
+
+- Optional **bucket** object: **name**, **disk**, and boolean **defaultDisk**. It creates and attaches a private bucket; it does not copy files.
+- Optional **cache** object: **name** and **size**, for example **valkey-flex-250mb**. It creates and attaches private Valkey. It does not transfer Redis contents.
+- Optional **variablesFile**: path to a chmod 600 JSON object with explicit app variable names and string values. Review the values yourself. The UI shows only the names and sends the selected values directly to Laravel Cloud. Cloud-injected database, Redis, S3, and related connection settings are rejected. Keep this file out of Git.
+- New MySQL clusters are private by default in the example. Choose **publicForImport** only if you need a public endpoint for local import, then disable it when the import is done.
+
+Open the printed URL, review estimated billing on Laravel Cloud’s pricing page, and run the read-only preflight. Creation starts only after you type the displayed confirmation. The tool creates the app, sets the branch and disables push-to-deploy, provisions and attaches the requested resources, and applies the selected variables. It does not request a first deploy. Avoid pushing to the selected repo branch while the environment is being created.
+
+Cloud may need time to prepare the database. Resume the same plan from the UI. The local private journal records resource IDs and request idempotency keys, not API credentials or variable values. If you restart, run preflight again and resume. Do not delete the journal to retry an uncertain request; inspect Cloud first. If the process died with the lock file present, verify that no other copy is applying the plan and inspect Cloud before removing the stale lock. An expired uncertain request needs manual reconciliation. Resources already created may incur charges, even when a later step fails; nothing is automatically deleted.
+
+Once the database is ready, get its connection details from Cloud and continue below. Cloud deployments, app-specific build/deploy customization, mail, queue workers, scheduled jobs, copying upload contents, and DNS cutover still require separate steps.
+
+## Move the MySQL data
 
 You need Node.js 22+, the Oracle MySQL 8 client tools (`mysql` and `mysqldump`), SSH access to Forge (or a directly reachable TLS-enabled source database), and an empty Laravel Cloud MySQL database. macOS and Linux are the intended platforms.
 
