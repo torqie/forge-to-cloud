@@ -1,0 +1,8 @@
+node_modules/
+migration.json
+*.cnf
+*.sql
+*.sql.gz
+migration-backups/
+.env*
+.DS_Store

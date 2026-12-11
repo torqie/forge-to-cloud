@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="migration-token" content="__TOKEN__">
+<title>Forge to Cloud</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">LOCAL MIGRATION TOOL · MYSQL</p>
+<h1>Forge to Cloud</h1>
+<p>Review both databases, export a local backup, and decide when to import. No DNS or server changes.</p>
+</header>
+<section class="sides" aria-label="Migration endpoints">
+<article><p class="eyebrow">SOURCE · READ ONLY</p><h2>Laravel Forge</h2><p id="source" class="endpoint">Loading…</p></article>
+<article><p class="eyebrow">DESTINATION · EMPTY DATABASE</p><h2>Laravel Cloud</h2><p id="target" class="endpoint">Loading…</p></article>
+</section>
+<section class="steps" aria-label="Migration steps">
+<article><div><h2>1. Check connections</h2><p>Verify the Forge schema, confirm the Cloud database is empty, and check that the two databases are distinct.</p></div><button id="check" disabled>Run read-only check</button></article>
+<article><div><h2>2. Export from Forge</h2><p>Write a private backup on this computer. Nothing will be written to Cloud.</p></div><button id="export" disabled>Export local backup</button></article>
+<article><div><h2>3. Import into Cloud</h2><p>If you’re preparing the final cutover, pause Forge writes before taking the backup. This step writes tables and records to the displayed Cloud database.</p>
+<label for="confirmation">Type <code id="phrase">the displayed confirmation</code> to import.</label>
+<input id="confirmation" autocomplete="off" autocapitalize="off" spellcheck="false" disabled></div><button id="import" disabled>Import into Cloud</button></article>
+</section>
+<p id="status" role="status" aria-live="polite">Reading local configuration…</p>
+<footer>Managed resources, application settings, uploads, queues, and domain changes are outside this first version.</footer>
+</main>
+</body>
+</html>
